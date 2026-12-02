@@ -43,6 +43,7 @@ a{color:inherit}
 .s-em_processo{background:var(--yellow-soft);color:#745400}
 .s-boneco{background:var(--red-soft);color:var(--wine)}
 .s-finalizado{background:var(--green-soft);color:var(--green)}
+.s-a_confirmar{background:transparent;color:var(--muted);outline:1px dashed rgba(33,23,28,.35)}
 .p-pago{background:var(--green-soft);color:var(--green)}
 .p-pendente{background:var(--yellow-soft);color:#745400}
 .files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -100,7 +101,7 @@ const sb = (window.supabase && CFG.url && CFG.key) ? window.supabase.createClien
 const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = (new URLSearchParams(location.search).get('c') || '').trim();
 const $ = s => document.querySelector(s);
-const STATUS = {nao_iniciado:'Não iniciado', em_processo:'Em processo', boneco:'Boneco para impressão', finalizado:'Finalizado'};
+const STATUS = {nao_iniciado:'Não iniciado', em_processo:'Em processo', boneco:'Boneco para impressão', finalizado:'Finalizado', a_confirmar:'A confirmar'};
 const FILES = [['link_pdf_final','PDF final'],['link_arquivos_abertos','Arquivos abertos'],['link_materiais','Materiais auxiliares'],['link_comprovante','Comprovante']];
 const S = {obras:[], filtro:'todos', termo:'', admin:false, clienteId:null};
 
