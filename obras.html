@@ -179,6 +179,7 @@ function abrirForm(o){
     <label class="check"><input type="checkbox" id="f_pago"${o.pago?' checked':''}> Pagamento recebido</label>
     <div class="two"><div><label for="f_valor">Valor (R$)</label><input id="f_valor" inputmode="decimal" value="${o.valor ?? ''}"></div><div><label for="f_pago_em">Pago em</label><input id="f_pago_em" type="date" value="${esc(o.pago_em)}"></div></div>
     ${FILES.map(([k,l]) => `<label for="f_${k}">Link · ${l}</label><input id="f_${k}" type="url" placeholder="https://" value="${esc(o[k])}">`).join('')}
+    <label for="f_arquivo">Ou enviar o comprovante (imagem ou PDF, até 10 MB)</label><input id="f_arquivo" type="file" accept="image/*,application/pdf">
     <div class="actions"><button type="button" class="btn" id="cancelar">Cancelar</button><button class="btn primary">Salvar</button></div></form>`;
   m.hidden = false;
   $('#cancelar').onclick = () => m.hidden = true;
@@ -193,6 +194,15 @@ function abrirForm(o){
     };
     if (row.valor !== null && Number.isNaN(row.valor)) { toast('Valor inválido.'); return; }
     FILES.forEach(([k]) => { row[k] = $('#f_'+k).value.trim() || null; });
+    const arq = $('#f_arquivo').files[0];
+    if (arq) {
+      if (arq.size > 10 * 1024 * 1024) { toast('Arquivo maior que 10 MB. Use um link do Drive.'); return; }
+      const ext = (arq.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const path = `obras/${new Date().toISOString().slice(0,10)}/${crypto.randomUUID()}.${ext}`;
+      const up = await sb.storage.from('midias').upload(path, arq, { contentType: arq.type || undefined, upsert:false, cacheControl:'31536000' });
+      if (up.error) { toast('Não consegui enviar o arquivo.'); return; }
+      row.link_comprovante = sb.storage.from('midias').getPublicUrl(path).data.publicUrl;
+    }
     const q = nova ? sb.from('obras').insert({...row, cliente_id:S.clienteId, ordem:S.obras.length}) : sb.from('obras').update(row).eq('id', o.id);
     const { error } = await q;
     if (error) { toast('Não consegui salvar.'); return; }
