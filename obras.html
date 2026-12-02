@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Obras · Studio Gio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--cream:#f6f0e8;--paper:#fffaf4;--ink:#21171c;--muted:#786a70;--line:rgba(33,23,28,.13);--pink:#f29ac2;--coral:#ed5f67;--wine:#6b1738;--yellow:#f4c95d;--green:#2f7a55;--green-soft:#dcefe3;--yellow-soft:#fbeec5;--red-soft:#fbdfe0;--shadow:0 24px 70px -42px rgba(33,23,28,.58);--sans:Inter,"Helvetica Neue",Arial,sans-serif;--serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--sans);font-size:14px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 70px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}
+.top img{width:86px;height:50px;object-fit:contain}
+.top small{color:var(--muted);font-size:12px}
+.hero{background:var(--wine);color:var(--cream);border-radius:18px;padding:28px clamp(22px,4vw,40px);box-shadow:var(--shadow)}
+.hero small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--pink);margin-bottom:10px}
+.hero h1{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(26px,4vw,38px);letter-spacing:-.03em}
+.hero p{margin:10px 0 0;color:rgba(246,240,232,.8);max-width:560px;line-height:1.5}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 14px;font-size:12px;font-weight:600}
+.chip b{margin-left:6px;color:var(--muted);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.chip[aria-pressed=true] b{color:var(--yellow)}
+.search{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:10px 16px;min-width:230px}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.card h3{margin:0;font-family:var(--serif);font-weight:400;font-size:21px;letter-spacing:-.02em;line-height:1.2}
+.card .autor{color:var(--muted);margin:4px 0 0;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-nao_iniciado{background:#ece6df;color:#6a5d63}
+.s-em_processo{background:var(--yellow-soft);color:#745400}
+.s-boneco{background:var(--red-soft);color:var(--wine)}
+.s-finalizado{background:var(--green-soft);color:var(--green)}
+.p-pago{background:var(--green-soft);color:var(--green)}
+.p-pendente{background:var(--yellow-soft);color:#745400}
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.file{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:12px;padding:11px 8px;font-size:12px;font-weight:600;text-decoration:none;background:#fff}
+.file:hover{border-color:var(--wine)}
+.file.off{color:var(--muted);background:transparent;border-style:dashed;font-weight:500;pointer-events:none}
+.admin-bar{display:flex;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.admin-bar select{border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:#fff;flex:1}
+.empty{border:1px dashed rgba(33,23,28,.25);border-radius:16px;padding:40px 20px;text-align:center;color:var(--muted);grid-column:1/-1}
+.modal{position:fixed;inset:0;background:rgba(33,23,28,.5);display:grid;place-items:center;padding:16px;z-index:10}
+.modal[hidden]{display:none}
+.sheet{background:var(--paper);border-radius:18px;padding:22px;width:min(520px,100%);max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 14px;font-family:var(--serif);font-weight:400;font-size:24px}
+.sheet label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 5px}
+.sheet input,.sheet select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+.sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .check{display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:500}
+.sheet .check input{width:auto}
+.sheet .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:11px 18px;border-radius:999px;font-size:13px;z-index:20}
+.toast[hidden]{display:none}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.search{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="logo-secondary.svg" alt="Studio Gio">
+    <small id="adminNote"></small>
+  </header>
+
+  <section class="hero">
+    <small>Acompanhamento de obras</small>
+    <h1 id="clienteNome">Obras</h1>
+    <p>Veja em que etapa está cada livro, onde estão os arquivos e se o pagamento já foi registrado.</p>
+  </section>
+
+  <div class="tools">
+    <div class="chips" id="chips"></div>
+    <input class="search" id="busca" type="search" placeholder="Buscar obra ou autor" aria-label="Buscar obra ou autor">
+    <button class="btn primary" id="novaObra" hidden>+ Nova obra</button>
+  </div>
+
+  <main class="grid" id="lista"><div class="empty">Carregando obras…</div></main>
+</div>
+
+<div class="modal" id="modal" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const CFG = window.APROVACAO_CONFIG || {};
+const sb = (window.supabase && CFG.url && CFG.key) ? window.supabase.createClient(CFG.url, CFG.key) : null;
+const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TOKEN = (new URLSearchParams(location.search).get('c') || '').trim();
+const $ = s => document.querySelector(s);
+const STATUS = {nao_iniciado:'Não iniciado', em_processo:'Em processo', boneco:'Boneco para impressão', finalizado:'Finalizado'};
+const FILES = [['link_pdf_final','PDF final'],['link_arquivos_abertos','Arquivos abertos'],['link_materiais','Materiais auxiliares'],['link_comprovante','Comprovante']];
+const S = {obras:[], filtro:'todos', termo:'', admin:false, clienteId:null};
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+const brl = n => n == null ? '' : Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dataBr = d => d ? d.split('-').reverse().join('/') : '';
+let toastTimer;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,3200); }
+
+function renderChips(){
+  const counts = {todos:S.obras.length};
+  Object.keys(STATUS).forEach(k => counts[k] = S.obras.filter(o => o.status===k).length);
+  const pend = S.obras.filter(o => !o.pago).length;
+  const items = [['todos','Todas'], ...Object.entries(STATUS), ['pendente','Pagamento pendente']];
+  counts.pendente = pend;
+  $('#chips').innerHTML = items.map(([k,l]) => `<button class="chip" data-f="${k}" aria-pressed="${S.filtro===k}">${esc(l)}<b>${counts[k]}</b></button>`).join('');
+}
+function visiveis(){
+  const t = norm(S.termo);
+  return S.obras.filter(o => {
+    const okF = S.filtro==='todos' || (S.filtro==='pendente' ? !o.pago : o.status===S.filtro);
+    return okF && (!t || norm(o.titulo + ' ' + (o.autor||'')).includes(t));
+  });
+}
+function cardHtml(o){
+  const pag = o.pago
+    ? `<span class="pill p-pago">Pago${o.pago_em ? ' em ' + dataBr(o.pago_em) : ''}${o.valor != null ? ' · ' + brl(o.valor) : ''}</span>`
+    : `<span class="pill p-pendente">Pagamento pendente${o.valor != null ? ' · ' + brl(o.valor) : ''}</span>`;
+  const files = FILES.map(([k,l]) => { const u = safeUrl(o[k]); return u
+    ? `<a class="file" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`
+    : `<span class="file off">${l}<br>ainda não disponível</span>`; }).join('');
+  const admin = S.admin ? `<div class="admin-bar"><select data-status="${esc(o.id)}" aria-label="Status de ${esc(o.titulo)}">${Object.entries(STATUS).map(([k,l]) => `<option value="${k}"${o.status===k?' selected':''}>${l}</option>`).join('')}</select><button class="btn" data-edit="${esc(o.id)}">Editar</button></div>` : '';
+  return `<article class="card"><h3>${esc(o.titulo)}</h3>${o.autor ? `<p class="autor">${esc(o.autor)}</p>` : ''}<div class="row"><span class="pill s-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span>${pag}</div><div class="files">${files}</div>${admin}</article>`;
+}
+function render(){
+  renderChips();
+  const v = visiveis();
+  $('#lista').innerHTML = v.length ? v.map(cardHtml).join('') : `<div class="empty">${S.obras.length ? 'Nenhuma obra neste filtro.' : 'Ainda não há obras cadastradas.'}</div>`;
+}
+
+async function carregar(){
+  if (!sb) throw new Error('config');
+  if (!TOKEN_RE.test(TOKEN)) throw new Error('link');
+  const { data, error } = await sb.rpc('portal_obras', { p_token: TOKEN });
+  if (error) throw error;
+  if (!data) throw new Error('link');
+  $('#clienteNome').textContent = data.cliente?.nome || 'Obras';
+  document.title = (data.cliente?.nome || 'Obras') + ' · Studio Gio';
+  S.obras = data.obras || [];
+  render();
+}
+async function detectarAdmin(){
+  try {
+    const { data:{ session } } = await sb.auth.getSession();
+    if (!session) { $('#adminNote').innerHTML = '<a href="/">Área da agência</a>'; return; }
+    const { data } = await sb.rpc('is_admin');
+    if (!data) return;
+    const c = await sb.from('clientes').select('id').eq('token_publico', TOKEN).maybeSingle();
+    S.clienteId = c.data?.id || null;
+    S.admin = !!S.clienteId;
+    $('#novaObra').hidden = !S.admin;
+    $('#adminNote').textContent = S.admin ? 'Modo agência: você pode editar' : '';
+    render();
+  } catch (e) { /* visão de cliente continua funcionando */ }
+}
+
+function abrirForm(o){
+  const nova = !o; o = o || {status:'nao_iniciado', pago:false};
+  const m = $('#modal');
+  m.innerHTML = `<form class="sheet" id="form"><h2>${nova ? 'Nova obra' : 'Editar obra'}</h2>
+    <label for="f_titulo">Título</label><input id="f_titulo" required value="${esc(o.titulo)}">
+    <label for="f_autor">Autor</label><input id="f_autor" value="${esc(o.autor)}">
+    <label for="f_status">Status</label><select id="f_status">${Object.entries(STATUS).map(([k,l]) => `<option value="${k}"${o.status===k?' selected':''}>${l}</option>`).join('')}</select>
+    <label class="check"><input type="checkbox" id="f_pago"${o.pago?' checked':''}> Pagamento recebido</label>
+    <div class="two"><div><label for="f_valor">Valor (R$)</label><input id="f_valor" inputmode="decimal" value="${o.valor ?? ''}"></div><div><label for="f_pago_em">Pago em</label><input id="f_pago_em" type="date" value="${esc(o.pago_em)}"></div></div>
+    ${FILES.map(([k,l]) => `<label for="f_${k}">Link · ${l}</label><input id="f_${k}" type="url" placeholder="https://" value="${esc(o[k])}">`).join('')}
+    <div class="actions"><button type="button" class="btn" id="cancelar">Cancelar</button><button class="btn primary">Salvar</button></div></form>`;
+  m.hidden = false;
+  $('#cancelar').onclick = () => m.hidden = true;
+  $('#form').onsubmit = async ev => {
+    ev.preventDefault();
+    const v = $('#f_valor').value.trim().replace(/\./g,'').replace(',','.');
+    const row = {
+      titulo: $('#f_titulo').value.trim(), autor: $('#f_autor').value.trim() || null,
+      status: $('#f_status').value, pago: $('#f_pago').checked,
+      valor: v === '' ? null : Number(v), pago_em: $('#f_pago_em').value || null,
+      atualizado_em: new Date().toISOString()
+    };
+    if (row.valor !== null && Number.isNaN(row.valor)) { toast('Valor inválido.'); return; }
+    FILES.forEach(([k]) => { row[k] = $('#f_'+k).value.trim() || null; });
+    const q = nova ? sb.from('obras').insert({...row, cliente_id:S.clienteId, ordem:S.obras.length}) : sb.from('obras').update(row).eq('id', o.id);
+    const { error } = await q;
+    if (error) { toast('Não consegui salvar.'); return; }
+    m.hidden = true; toast('Salvo.'); carregar();
+  };
+}
+
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; S.filtro = b.dataset.f; render(); });
+$('#busca').addEventListener('input', e => { S.termo = e.target.value; render(); });
+$('#novaObra').addEventListener('click', () => abrirForm(null));
+$('#lista').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) abrirForm(S.obras.find(o => o.id === b.dataset.edit)); });
+$('#lista').addEventListener('change', async e => {
+  const s = e.target.closest('[data-status]'); if (!s) return;
+  const { error } = await sb.from('obras').update({status:s.value, atualizado_em:new Date().toISOString()}).eq('id', s.dataset.status);
+  if (error) { toast('Não consegui mudar o status.'); return; }
+  const o = S.obras.find(x => x.id === s.dataset.status); if (o) o.status = s.value;
+  render(); toast('Status atualizado.');
+});
+$('#modal').addEventListener('mousedown', e => { if (e.target === $('#modal')) $('#modal').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal').hidden = true; });
+
+carregar().then(detectarAdmin).catch(err => {
+  $('#lista').innerHTML = `<div class="empty">${err.message === 'link' ? 'Este link não é válido. Peça um novo link à Giovanna.' : 'Não foi possível carregar as obras agora. Tente novamente em instantes.'}</div>`;
+  $('#chips').innerHTML = '';
+});
+</script>
+</body>
+</html>
