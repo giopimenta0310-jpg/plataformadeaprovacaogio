@@ -46,7 +46,7 @@ a{color:inherit}
 .s-a_confirmar{background:transparent;color:var(--muted);outline:1px dashed rgba(33,23,28,.35)}
 .p-pago{background:var(--green-soft);color:var(--green)}
 .p-pendente{background:var(--yellow-soft);color:#745400}
-.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .file{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:12px;padding:11px 8px;font-size:12px;font-weight:600;text-decoration:none;background:#fff}
 .file:hover{border-color:var(--wine)}
 .file.off{color:var(--muted);background:transparent;border-style:dashed;font-weight:500;pointer-events:none}
@@ -102,7 +102,7 @@ const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 const TOKEN = (new URLSearchParams(location.search).get('c') || '').trim();
 const $ = s => document.querySelector(s);
 const STATUS = {nao_iniciado:'Não iniciado', em_processo:'Em processo', boneco:'Boneco para impressão', finalizado:'Finalizado', a_confirmar:'A confirmar'};
-const FILES = [['link_pdf_final','PDF final'],['link_arquivos_abertos','Arquivos abertos'],['link_materiais','Materiais auxiliares'],['link_comprovante','Comprovante']];
+const FILES = [['link_pdf_final','PDF final'],['link_arquivos_abertos','Arquivos abertos'],['link_comprovante','Comprovante']];
 const S = {obras:[], filtro:'todos', termo:'', admin:false, clienteId:null};
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
