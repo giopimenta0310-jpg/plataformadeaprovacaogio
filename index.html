@@ -1780,7 +1780,11 @@ $('#btnDrive').addEventListener('click', () => {
     closeModal(m); toast(url ? 'Link do Drive salvo' : 'Link do Drive removido'); await refresh();
   });
 });
-$('#btnLogout').addEventListener('click', async () => { await sb.auth.signOut(); toast('Você saiu da área da agência'); });
+async function logoutHere(){
+  const { error } = await sb.auth.signOut({ scope: 'local' });
+  toast(error ? 'Não foi possível sair. Tente novamente.' : 'Você saiu neste navegador.');
+}
+$('#btnLogout').addEventListener('click', logoutHere);
 
 /* ---------- login (link mágico) ---------- */
 function openLogin(){
@@ -1802,11 +1806,11 @@ function openLogin(){
     const btn = $('#lSend'); btn.disabled = true; btn.textContent = 'Enviando…';
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error){ msg.className='hint err'; msg.textContent = /rate|seconds/i.test(error.message) ? 'Aguarde um minuto antes de pedir outro link.' : 'Não foi possível enviar o link. Tente de novo.'; btn.disabled=false; btn.textContent='Enviar link'; return; }
-    msg.className='hint'; msg.textContent = `Link enviado para ${email}. Abra o e-mail neste mesmo aparelho e clique no link.`;
+    msg.className='hint'; msg.textContent = `Link enviado para ${email}. Abra o link neste navegador para manter o acesso salvo aqui.`;
     btn.textContent = 'Link enviado';
   });
 }
-$('#btnLogin').addEventListener('click', async e => { if (e.currentTarget.dataset.out){ await sb.auth.signOut(); toast('Você saiu da área da agência'); } else openLogin(); });
+$('#btnLogin').addEventListener('click', async e => { if (e.currentTarget.dataset.out){ await logoutHere(); } else openLogin(); });
 
 /* ---------- boot ---------- */
 document.addEventListener('error', e => {
@@ -1816,15 +1820,28 @@ document.addEventListener('error', e => {
   ph.innerHTML = '<span style="font-family:var(--sans);font-size:12px">A arte não carregou. Recarregue a página.</span>';
   t.replaceWith(ph);
 }, true);
-async function applySession(session){
+let sessionVersion = 0, sessionRetry;
+async function applySession(session, attempt = 0){
+  const version = ++sessionVersion;
+  clearTimeout(sessionRetry);
   S.session = session;
   let admin = false;
-  if (session){ const { data } = await sb.rpc('is_admin'); admin = !!data;
-    if (!admin) toast('Este e-mail não tem acesso à área da agência.'); }
+  if (session){
+    const { data, error } = await sb.rpc('is_admin');
+    if (version !== sessionVersion) return;
+    if (error){
+      if (!attempt) toast('Não foi possível confirmar o acesso. Tentando novamente…');
+      sessionRetry = setTimeout(() => applySession(session, attempt + 1).then(refresh),
+        Math.min(30000, 1500 * 2 ** attempt));
+    } else {
+      admin = data === true;
+      if (!admin) toast('Este e-mail não tem acesso à área da agência.');
+    }
+  }
   const was = S.isOwner; S.isOwner = admin;
   if (admin && !was) S.mode = 'agencia';
   if (!admin) S.mode = 'cliente';
-  const lb = $('#btnLogin'); lb.textContent = session ? 'Sair da área da agência' : 'Área da agência'; lb.dataset.out = session ? '1' : '';
+  const lb = $('#btnLogin'); lb.textContent = session ? 'Sair neste navegador' : 'Área da agência'; lb.dataset.out = session ? '1' : '';
   $('#btnLogout').hidden = !session;
   $('#mgmtNav').hidden = !admin;
   renderAll();
@@ -1837,7 +1854,12 @@ renderAll();
   await applySession(data.session);
   await refresh();
   if (!narrow()){ const p = sorted().find(x=>x.etapa==='aprovacao'); if (p){ S.sel = p.id; renderGrid(); renderDetail(); } }
-  sb.auth.onAuthStateChange((_ev, session) => { if ((session?.access_token||null) !== (S.session?.access_token||null)) applySession(session).then(refresh); });
+  sb.auth.onAuthStateChange((_ev, session) => {
+    // Aguarde a liberação do bloqueio de autenticação antes de consultar permissões.
+    setTimeout(() => {
+      if (session?.access_token !== S.session?.access_token) applySession(session).then(refresh);
+    }, 0);
+  });
   let live = null;
   const startLive = () => {
     if (live || !S.isOwner) return;
