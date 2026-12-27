@@ -14,6 +14,8 @@ def respond(route):
         return route.fulfill(path=root/'index.html')
     if url.startswith(origin) and url[len(origin):] in ('config.js', 'supabase.js', 'planejamento-import.js'):
         return route.fulfill(path=root/url[len(origin):])
+    if '/auth/v1/otp' in url:
+        return route.fulfill(status=402, json={'message':'Service restricted: exceed_storage_size_quota'})
     if '/rpc/is_admin' in url:
         checks.append(url)
         if len(checks) == 1:
@@ -49,5 +51,9 @@ with sync_playwright() as pw:
     for i, page in enumerate(pages):
         page.reload()
         page.wait_for_function("document.querySelector('#btnLogin').dataset.out === " + ("'1'" if i else "''"))
+    pages[0].locator('#btnLogin').click()
+    pages[0].fill('#lEmail', 'test@example.com')
+    pages[0].click('#lSend')
+    pages[0].wait_for_selector('#lMsg:has-text("cota de armazenamento")')
     browser.close()
     print('PASS: restore, retry permissions, local logout, independent sessions')
