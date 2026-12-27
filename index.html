@@ -551,10 +551,11 @@ async function compressVideo(file, onProgress){
   const input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS });
   const duration = await input.computeDuration();
   const vtrack = await input.getPrimaryVideoTrack();
+  if (!vtrack || !Number.isFinite(duration) || duration <= 0) throw new Error('invalid_video');
   const w = vtrack ? vtrack.displayWidth : 1080, h = vtrack ? vtrack.displayHeight : 1920;
   let bitrate = Math.floor((TARGET * 8) / Math.max(duration, 1)) - 160000;
-  bitrate = Math.max(800000, Math.min(bitrate, 8000000));
-  const longSide = bitrate < 2500000 ? 1280 : 1920;
+  bitrate = Math.max(800000, Math.min(bitrate, 2200000));
+  const longSide = 1280;
   const scale = Math.min(1, longSide / Math.max(w, h));
   const width = Math.round(w * scale / 2) * 2, height = Math.round(h * scale / 2) * 2;
   const useMp4 = await M.canEncodeVideo('avc', { width, height, bitrate });
@@ -562,12 +563,51 @@ async function compressVideo(file, onProgress){
   const conversion = await M.Conversion.init({ input, output, showWarnings: false,
     video: { width, height, fit: 'fill', codec: useMp4 ? 'avc' : 'vp9', bitrate, keyFrameInterval: 2 } });
   if (!conversion.isValid) throw new Error('unsupported: ' + JSON.stringify(conversion.discardedTracks.map(d=>d.reason)));
-  const lostAudio = conversion.discardedTracks.some(d => d.track && d.track.type === 'audio');
+  if (conversion.discardedTracks.length) throw new Error('discarded_track');
   if (onProgress) conversion.onProgress = p => onProgress(p);
   await conversion.execute();
   const ext = useMp4 ? 'mp4' : 'webm';
   const out = new File([output.target.buffer], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: 'video/' + ext });
-  return { file: out, lostAudio, width, height, bitrate };
+  const check = new M.Input({ source: new M.BlobSource(out), formats: M.ALL_FORMATS });
+  const actual = await check.computeDuration();
+  if (!await check.getPrimaryVideoTrack() || !Number.isFinite(actual) ||
+      Math.abs(actual-duration) > Math.max(0.25, duration * 0.01) ||
+      (await input.getPrimaryAudioTrack() && !await check.getPrimaryAudioTrack())) {
+    throw new Error('invalid_conversion');
+  }
+  return out;
+}
+
+async function optimizeImage(file, maxWidth = 1080){
+  if (!['image/jpeg','image/png'].includes(file.type)) return file;
+  let bitmap;
+  try {
+    // Animated PNG has an acTL chunk before the first IDAT.
+    if (file.type === 'image/png'){
+      const header = new DataView(await file.slice(0, 65536).arrayBuffer());
+      let offset = 8;
+      while (offset + 8 <= header.byteLength){
+        const type = header.getUint32(offset + 4);
+        if (type === 0x6163544c) return file;
+        if (type === 0x49444154) break;
+        offset += 12 + header.getUint32(offset);
+      }
+      if (offset + 8 > header.byteLength) return file;
+    }
+    bitmap = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.min(maxWidth, bitmap.width);
+    canvas.height = Math.max(1, Math.round(bitmap.height * canvas.width / bitmap.width));
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.8));
+    if (blob?.type === 'image/webp' && blob.size > 0 && blob.size < file.size){
+      return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', {type:blob.type});
+    }
+  } catch { /* Keep the original if this browser cannot convert it. */ }
+  finally { bitmap?.close(); }
+  return file;
 }
 
 const blob = path => sb ? sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : '';
@@ -1328,7 +1368,7 @@ function openPostForm(p){
       </div>
     </div>
     <div class="field"><span id="mediaLabel">Arte</span>
-      <label class="drop" id="drop"><input type="file" id="files" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"><span id="dropTxt">Clique ou arraste os arquivos aqui<br><small>Vídeos acima de 50 MB são comprimidos automaticamente antes do envio.</small></span></label>
+      <label class="drop" id="drop"><input type="file" id="files" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"><span id="dropTxt">Clique ou arraste os arquivos aqui<br><small>Otimizamos imagens e vídeos antes do envio. Guarde os originais no Drive.</small></span></label>
       <div class="thumbs" id="thumbs"></div>
     </div>
     <div class="field" id="capaField" hidden><span id="capaLabel">Capa (opcional)</span>
@@ -1428,14 +1468,17 @@ async function submitPost(){
       if (it.sample){ (amostra ||= []).push(it.sample); continue; }
       if (it.file){
         let f = it.file;
-        if (it.tipo === 'video' && f.size > LIMIT){
+        if (it.tipo === 'video'){
           btn.textContent = `Comprimindo vídeo… 0%`;
           try {
             const r = await compressVideo(f, pr => { btn.textContent = `Comprimindo vídeo… ${Math.round(pr*100)}%`; });
-            if (r.file.size > LIMIT) throw new Error('still_large');
-            if (r.lostAudio) toast('O vídeo foi comprimido, mas o áudio não pôde ser mantido neste navegador. Tente pelo Chrome.');
-            f = r.file;
-          } catch(ce){ throw new Error('compress_failed'); }
+            if (r.size > 0 && r.size < f.size) f = r;
+          } catch {
+            if (f.size <= LIMIT) toast('Não foi possível otimizar o vídeo. Enviando o original.');
+          }
+          if (f.size > LIMIT) throw new Error('compress_failed');
+        } else {
+          f = await optimizeImage(f);
         }
         btn.textContent = `Enviando ${k}/${F.items.length}…`;
         midias.push({id: await upload(f), tipo: it.tipo});
@@ -1443,7 +1486,7 @@ async function submitPost(){
       else midias.push({id: it.id, tipo: it.tipo});
     }
     let capa = null;
-    if ((F.tipo==='reels' || F.tipo==='carrossel') && F.capa){ capa = F.capa.file ? await upload(F.capa.file) : F.capa.id; }
+    if ((F.tipo==='reels' || F.tipo==='carrossel') && F.capa){ capa = F.capa.file ? await upload(await optimizeImage(F.capa.file, 720)) : F.capa.id; }
     btn.textContent = 'Salvando…';
     let gridPositionId = null;
     const doc = { tipo: F.tipo, legenda, midias, capa, drive_url, titulo, plataformas, data_prevista, hora_prevista, pilar: ($('#pPilar')||{}).value || null };
@@ -1485,7 +1528,7 @@ async function submitPost(){
     if(gridPositionId)await placeGridPostByDate(gridPositionId);
   } catch(e){
     const m = String((e && (e.message || e.error)) || '');
-    err.textContent = /compress_failed/.test(m) ? 'Não consegui comprimir este vídeo aqui no navegador. Exporte o Reels em 1080p com tamanho menor que 50 MB (por exemplo no CapCut) e tente de novo.'
+    err.textContent = /compress_failed/.test(m) ? 'Não consegui comprimir este vídeo aqui no navegador. Exporte o Reels em 720p com tamanho menor que 50 MB (por exemplo no CapCut) e tente de novo.'
       : /size|large|413/i.test(m) ? 'Um dos arquivos passa de 50 MB. Comprima e tente de novo.'
       : /mime|type/i.test(m) ? 'Formato não aceito. Use JPG, PNG, WebP, GIF, MP4, MOV ou WebM.'
       : errMsg(e);
