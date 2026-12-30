@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import handler from '../api/sessao.mjs';
+const origin='https://plataformadeaprovacaogio.vercel.app';
+const headers=new Headers();
+let calls=0;
+globalThis.fetch=async input=>{
+  calls++;
+  const url=new URL(input.url||input);
+  assert.equal(url.searchParams.get('disableCookieCache'),'true');
+  return Response.json({session:{},user:{}},{headers:{'set-auth-jwt':'fixture'}});
+};
+const res={setHeader:(k,v)=>headers.set(k,v),status(code){this.code=code;return this},end(){}};
+const req={query:{op:'get-session'},method:'GET',headers:{origin,cookie:'__Secure-neon-auth.session_token=fixture'}};
+await handler(req,res);
+assert.equal(res.code,200);
+assert.equal(calls,1);
+assert.equal(headers.get('set-auth-jwt'),'fixture');
+req.headers.origin='https://other.example';
+await handler(req,res);
+assert.equal(res.code,403);
+assert.equal(calls,1);

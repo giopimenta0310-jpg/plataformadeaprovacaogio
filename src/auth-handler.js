@@ -14,6 +14,8 @@ export default async function handler(req,res){
       (req.method==='POST'&&req.headers.origin!==origin) ||
       (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site']!=='same-origin'))return res.status(403).end();
   const url=new URL('/api/auth/'+path,origin);
+  // Cached session JSON omits set-auth-jwt, which the Data API adapter needs.
+  if(path==='get-session')url.searchParams.set('disableCookieCache','true');
   const verifier=req.query.neon_auth_session_verifier;
   if(typeof verifier==='string'&&path==='get-session')url.searchParams.set('neon_auth_session_verifier',verifier);
   const headers=new Headers({origin,'content-type':'application/json',cookie:req.headers.cookie||''});
