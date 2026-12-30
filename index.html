@@ -675,13 +675,14 @@ function sampleHTML(s, cls='sample'){ return `<div class="${cls}" style="backgro
 function mediaList(p){ const m = (p.midias||[]).map(x=>({...x})); return m.length ? m : [{sample:{c1:'#8a7a70',c2:'#4f423b',t:'Arte ainda não enviada'}}]; }
 function mediaEl(m, ctx){
   if (m.sample) return sampleHTML(m.sample);
+  if (m.tipo === 'video' && blob(m.id).startsWith('data:image/')) return sampleHTML({t:ctx==='tile'?'▶ Vídeo':'Vídeo sem prévia local',c1:'#4c3440',c2:'#33232a'});
   if (m.tipo === 'video') return ctx === 'tile'
     ? `<video src="${blob(m.id)}#t=0.1" muted playsinline preload="metadata"></video>`
     : `<video src="${blob(m.id)}" ${m.capa?`poster="${blob(m.capa)}"`:''} controls playsinline preload="metadata"></video>`;
   return `<img src="${blob(m.id)}" alt="" loading="lazy">`;
 }
 function coverEl(p){
-  if ((p.tipo === 'reels' || p.tipo === 'carrossel') && p.capa) return `<img src="${blob(p.capa)}" alt="" loading="lazy">`;
+  if ((p.tipo === 'reels' || p.tipo === 'carrossel') && p.capa && !blob(p.capa).startsWith('data:image/')) return `<img src="${blob(p.capa)}" alt="" loading="lazy">`;
   const m = mediaList(p)[0];
   return m ? mediaEl(m,'tile') : '<div class="sample" style="background:var(--phone-line)"></div>';
 }
@@ -946,6 +947,12 @@ function renderDetail(){
     return;
   }
   const media = mediaList(p);
+  // O quadro usa capas. Só baixe vídeos e as demais lâminas no post aberto.
+  if(S.view==='feed' && sb?.hydrate){
+    sb.hydrate(media.map(m=>m.id),S.token,()=>{
+      if(S.sel===p.id && S.view==='feed' && !$('#cmt')?.value) renderDetail();
+    });
+  }
   const n = media.length;
   S.slide = Math.min(S.slide, Math.max(0,n-1));
   const handle = esc(S.perfil.usuario||'perfil');
@@ -977,7 +984,7 @@ function renderDetail(){
     </article>`;
   const m0 = media[0];
   const reelMedia = !m0 ? '' : m0.sample ? sampleHTML(m0.sample)
-    : m0.tipo === 'video' ? `<video id="reelVid" src="${blob(m0.id)}" ${p.capa?`poster="${blob(p.capa)}"`:''} muted loop playsinline preload="metadata"></video>`
+    : m0.tipo === 'video' && !blob(m0.id).startsWith('data:image/') ? `<video id="reelVid" src="${blob(m0.id)}" ${p.capa?`poster="${blob(p.capa)}"`:''} muted loop playsinline preload="metadata"></video>`
     : `<img src="${blob(m0.id)}" alt="">`;
   const reelHTML = `<div class="reel-screen">
       <div class="rm">${reelMedia}</div>
@@ -1119,11 +1126,11 @@ async function loadAll(){
     etapa:r.etapa||'aprovacao', titulo:r.titulo||'', roteiro:r.roteiro||'', data_prevista:r.data_prevista||null, copy_status:r.copy_status||'pendente',
     hora_prevista:r.hora_prevista||null, pilar:r.pilar||null, plataformas: Array.isArray(r.plataformas) && r.plataformas.length ? r.plataformas : ['instagram'],
     comentarios: byPost[r.id]||[] }));
-  const paths = [S.perfil.avatar, ...S.posts.flatMap(p=>[p.capa,...p.midias.map(m=>m.id)])];
+  const paths = [S.perfil.avatar, ...S.posts.map(p=>p.capa || (p.midias[0]?.tipo==='video' ? null : p.midias[0]?.id))];
   sb.hydrate(paths,token,()=>{
     if(S.token!==token)return;
     renderProfile();renderBoard();renderCalendar();renderGrid();
-    if(!$('#cmt')?.value)renderDetail();
+    if(!$('#cmt')?.value && !Array.from(document.querySelectorAll('#detail video')).some(v=>!v.paused))renderDetail();
   });
   if (S.clientName) document.title = `${S.clientName} · Aprovação`;
 }
@@ -1896,7 +1903,7 @@ renderAll();
       if (session?.access_token !== S.session?.access_token) applySession(session).then(refresh);
     }, 0);
   });
-  setInterval(() => { if (!document.hidden && !document.querySelector('.modal:not([hidden])')) scheduleReload(); }, 60000);
+  setInterval(() => { if (!document.hidden && !document.querySelector('.modal:not([hidden])') && !$('#cmt')?.value && !Array.from(document.querySelectorAll('#detail video')).some(v=>!v.paused)) scheduleReload(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleReload(); });
 })();
 })();

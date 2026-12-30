@@ -2,7 +2,7 @@ import {createInternalNeonAuth} from '@neon/auth';
 import {SupabaseAuthAdapter} from '@neon/auth/vanilla';
 import {PostgrestClient} from '@supabase/postgrest-js';
 
-const neon = createInternalNeonAuth('https://ep-orange-glade-b6pkhmxi.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth', {
+const neon = createInternalNeonAuth(location.origin+'/api/auth', {
   adapter: SupabaseAuthAdapter(), allowAnonymous:true
 });
 const auth=neon.adapter;

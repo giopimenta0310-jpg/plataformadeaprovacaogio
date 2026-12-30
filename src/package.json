@@ -1,1 +1,13 @@
-{"private":true,"scripts":{"bundle":"esbuild neon.js --bundle --platform=browser --minify --outfile=../gio-neon.js"},"dependencies":{"@neon/auth":"0.10.0","@supabase/postgrest-js":"2.121.0"},"devDependencies":{"esbuild":"0.28.2"}}
+{
+  "private": true,
+  "scripts": {
+    "bundle": "esbuild neon.js --bundle --platform=browser --minify --outfile=../gio-neon.js && esbuild auth-handler.js --bundle --platform=node --format=esm --minify --outfile=../api/sessao.mjs"
+  },
+  "dependencies": {
+    "@neon/auth": "0.10.0",
+    "@supabase/postgrest-js": "2.121.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
