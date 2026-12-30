@@ -416,7 +416,7 @@ body.is-dragging{cursor:grabbing}
 
 @media (prefers-reduced-motion:reduce){ .detail{transition:none} .car{scroll-behavior:auto} }
 </style>
-<script src="gio-neon.js"></script>
+<script src="gio-neon.js"></script><script src="entrar-google.js"></script>
 
 </head>
 <body>
@@ -431,7 +431,7 @@ body.is-dragging{cursor:grabbing}
         <h1>Seu feed, antes de <em>ir pro ar</em></h1>
         <p id="sub">Veja cada arte no feed do perfil, leia a legenda e aprove ou peça ajuste.</p>
       </div>
-      <div class="controls"><button class="btn primary" id="googleLogin" type="button" hidden>Entrar com Google</button>
+      <div class="controls"><button class="btn primary" id="googleLogin" type="button">Entrar com Google</button><a class="btn primary" id="agencyHome" href="/central-agencia" hidden>Central da agência</a>
         <div class="seg" id="modeSeg" hidden>
           <button type="button" data-mode="agencia" aria-pressed="true">Editar</button>
           <button type="button" data-mode="cliente" aria-pressed="false">Ver como cliente</button>
@@ -1841,14 +1841,7 @@ $('#btnLogout').addEventListener('click', logoutHere);
 
 /* ---------- Login da agência ---------- */
 async function openLogin(){
-  const btn=$('#btnLogin');
-  btn.disabled=true;
-  $('#googleLogin').disabled=true;
-  try {
-    const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}});
-    if(error) throw error;
-  } catch {toast('Não foi possível entrar pelo Google. Tente novamente.');}
-  finally {btn.disabled=false; $('#googleLogin').disabled=false;}
+  await entrarGoogle($('#googleLogin'),toast);
 }
 $('#googleLogin').addEventListener('click', openLogin);
 $('#btnLogin').addEventListener('click', async e => { if (e.currentTarget.dataset.out){ await logoutHere(); } else openLogin(); });
@@ -1883,7 +1876,9 @@ async function applySession(session, attempt = 0){
   if (admin && !was) S.mode = 'agencia';
   if (!admin) S.mode = 'cliente';
   const lb = $('#btnLogin'); lb.textContent = session ? 'Sair neste navegador' : 'Entrar com Google'; lb.dataset.out = session ? '1' : '';
-  $('#googleLogin').hidden = !!session || !!URL_TOKEN;
+  $('#googleLogin').hidden = admin;
+  $('#googleLogin').textContent = session && !admin ? 'Trocar conta Google' : 'Entrar com Google';
+  $('#agencyHome').hidden = !admin;
   $('#btnLogout').hidden = !session;
   $('#mgmtNav').hidden = !admin;
   renderAll();

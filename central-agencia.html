@@ -24,7 +24,7 @@
 @media(min-width:1180px){.hero h1,.hero p{white-space:nowrap}.hero p{max-width:none}}
 @media(max-width:760px){.shell{display:block}.side{display:none}.main{padding:18px 15px 45px}.mobile-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.mobile-head .logo{width:78px;height:46px}.topbar{display:none}.hero{border-radius:14px;padding:24px 20px}.hero h1{font-size:38px}.metrics{grid-template-columns:1fr 1fr}.clients{grid-template-columns:1fr}.section-head{display:block}.tools{margin-top:13px}.search{min-width:0;flex:1}.event{grid-template-columns:38px 1fr}.event time{grid-column:2}.client{box-shadow:none}}
  .brandmark img{width:36px;height:30px;object-fit:contain}
-</style>
+#googleLogin[hidden]{display:none!important}</style>
 </head>
 <body>
 <div class="shell">
@@ -45,6 +45,7 @@
       <div class="actions"><button class="btn" id="copyLink">Copiar link da Margô</button><button class="btn primary" id="newRound">+ Nova rodada</button><div class="avatar">GP</div></div>
     </header>
 
+    <button class="btn primary" id="googleLogin" type="button">Entrar com Google</button>
     <section class="hero">
       <div class="eyebrow">Bom dia, Gio</div>
       <h1>Todo conteúdo, cada cliente, <em>num só lugar.</em></h1>
@@ -87,7 +88,7 @@
   </main>
 </div>
 <div class="local-note" id="localNote" hidden role="status" aria-live="polite"><strong>Protótipo local</strong><span id="localNoteText"></span></div>
-<script src="gio-neon.js"></script>
+<script src="gio-neon.js"></script><script src="entrar-google.js"></script>
 
 <script>
 
@@ -165,12 +166,15 @@ function renderClients(clients, profiles, posts, rounds){
   document.querySelector('#metricPending').textContent = allPosts.pendente;
   document.querySelector('#metricAdjust').textContent = allPosts.ajuste;
   document.querySelector('#metricApproved').textContent = allPosts.aprovado;
-  document.querySelector('#addClient').addEventListener('click', () => showNote('O cadastro pela Central será a próxima etapa. Por enquanto, os clientes são criados com segurança pelo Supabase.'));
+  document.querySelector('#addClient').addEventListener('click', () => showNote('O cadastro pela Central será a próxima etapa. Por enquanto, os clientes são criados com segurança pela administração.'));
 }
+const googleLogin = document.querySelector('#googleLogin');
+googleLogin.onclick = () => entrarGoogle(googleLogin,showNote);
 async function loadClients(){
   if (!sb) throw new Error('configuração ausente');
   const { data: { session } } = await sb.auth.getSession();
   if (!session) throw new Error('sessão da agência necessária');
+  googleLogin.hidden = true;
   const [clients, profiles, posts, rounds] = await Promise.all([
     sb.from('clientes').select('*').eq('ativo', true).order('criado_em'),
     sb.from('perfil').select('*'),
@@ -201,7 +205,7 @@ document.querySelector('#copyLink').addEventListener('click', async () => {
 loadClients().catch(error => {
   const login = /sessão/.test(error.message || '');
   document.querySelector('#clientsGrid').innerHTML = login
-    ? '<article class="client empty-card"><div><strong>Entre na Área da agência primeiro.</strong><span>Faça login pela página de aprovação e volte para esta Central.</span></div></article>'
+    ? '<article class="client empty-card"><div><strong>Entre na Área da agência primeiro.</strong><span>Use o botão Entrar com Google acima.</span></div></article>'
     : '<article class="client empty-card"><div><strong>Não foi possível carregar os clientes.</strong><span>Confira as permissões da Central e recarregue a página.</span></div></article>';
   showNote(login ? 'Faça login como administradora para visualizar os clientes.' : 'Não consegui buscar os clientes no banco.');
 });

@@ -68,13 +68,13 @@ a{color:inherit}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:11px 18px;border-radius:999px;font-size:13px;z-index:20}
 .toast[hidden]{display:none}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.search{min-width:0;width:100%}}
-</style>
+#googleLogin[hidden]{display:none!important}</style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <img src="logo-secondary.svg" alt="Studio Gio">
-    <small id="adminNote"></small>
+    <button class="btn primary" id="googleLogin" type="button">Entrar com Google</button><small id="adminNote"></small>
   </header>
 
   <section class="hero">
@@ -95,7 +95,7 @@ a{color:inherit}
 <div class="modal" id="modal" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="gio-neon.js"></script>
+<script src="gio-neon.js"></script><script src="entrar-google.js"></script>
 
 <script>
 
@@ -158,12 +158,14 @@ async function carregar(){
   sb.hydrate(S.obras.map(x=>x.link_comprovante).filter(x=>x?.startsWith('gio:')).map(x=>x.slice(4)),TOKEN,render);
   render();
 }
+$('#googleLogin').onclick = () => entrarGoogle($('#googleLogin'),toast);
 async function detectarAdmin(){
   try {
     const { data:{ session } } = await sb.auth.getSession();
-    if (!session) { $('#adminNote').innerHTML = '<a href="/">Área da agência</a>'; return; }
+    if (!session) return;
     const { data } = await sb.rpc('is_admin');
     if (!data) return;
+    $('#googleLogin').hidden=true;
     const c = await sb.from('clientes').select('id').eq('token_publico', TOKEN).maybeSingle();
     S.clienteId = c.data?.id || null;
     S.admin = !!S.clienteId;

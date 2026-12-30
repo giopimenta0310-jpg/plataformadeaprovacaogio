@@ -24,8 +24,10 @@ window.gio={
 }
 """
 def respond(route):
-    if route.request.url == origin:
+    if route.request.url.split('?')[0] == origin:
         return route.fulfill(path=root/'index.html')
+    if route.request.url == origin+'entrar-google.js':
+        return route.fulfill(path=root/'entrar-google.js')
     if route.request.url == origin+'gio-neon.js':
         return route.fulfill(body=stub,content_type='application/javascript')
     route.abort()
@@ -46,6 +48,8 @@ with sync_playwright() as pw:
     pages[0].wait_for_selector('#googleLogin')
     pages[1].reload()
     pages[1].wait_for_selector('#mgmtNav:not([hidden])',state='attached')
+    pages[0].goto(origin+'?c=00000000-0000-4000-8000-000000000000')
+    pages[0].wait_for_function("document.querySelector('#btnLogin').dataset.out === ''")
     pages[0].click('#googleLogin')
     assert pages[0].evaluate('window.provider')=='google'
     browser.close()
