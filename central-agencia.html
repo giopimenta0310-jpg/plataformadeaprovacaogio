@@ -173,6 +173,25 @@ function renderClients(clients, profiles, posts, rounds, works=[], events=[]){
 }
 const googleLogin = document.querySelector('#googleLogin');
 googleLogin.onclick = () => entrarGoogle(googleLogin,showNote);
+async function loadSeparate(){
+  const admin=await sb.rpc('is_admin');
+  if(admin.error)throw admin.error;
+  if(admin.data!==true)throw {code:'42501'};
+  const clients=await sb.from('clientes').select('id,nome,slug,usuario_instagram,cidade,ativo,tipo,token_publico').eq('ativo',true);
+  if(clients.error)throw clients.error;
+  const data={clients:clients.data,events:[],partial:false};
+  for(const [key,table,fields] of [
+    ['posts','posts','cliente_id,etapa,status,copy_status'],
+    ['works','obras','cliente_id,status'],
+    ['profiles','perfil','cliente_id,nome']
+  ]){
+    const result=await sb.from(table).select(fields);
+    data[key]=result.data||[];
+    if(result.error)data.partial=true;
+  }
+  data.rounds=[];
+  return data;
+}
 let generation=0;
 async function loadClients(version){
   if (!sb) throw new Error('configuração ausente');
@@ -187,11 +206,17 @@ async function loadClients(version){
   }
   if(version!==generation)return;
   if (!session) throw new Error('sessão da agência necessária');
-  const {data,error}=await sb.rpc('central_agencia');
+  let {data,error}=await sb.rpc('central_agencia');
   if(version!==generation)return;
-  if(error)throw error;
+  if(error)data=await loadSeparate();
+  if(version!==generation)return;
   if(!data?.clients?.length)throw Error('sem_clientes');
   renderClients(data.clients,data.profiles,data.posts,data.rounds,data.works,data.events);
+  if(data.partial){
+    document.querySelectorAll('.stat b,.metric:not(:first-child) b').forEach(el=>el.textContent='—');
+    document.querySelectorAll('.pill,.progress').forEach(el=>el.hidden=true);
+    document.querySelector('#metricClientsNote').textContent='Estatísticas incompletas';
+  }
   googleLogin.hidden=true;
 }
 function showNote(message){
@@ -218,8 +243,11 @@ async function iniciar(){
     const login=/sessão/.test(error.message||'');
     const denied=error.code==='42501';
     const msg=login?'Entre com Google para abrir a Central.':denied?'Esta conta não tem acesso à agência.':error.message==='sem_clientes'?'Nenhum cliente ativo.':'Não foi possível carregar a Central.';
+    googleLogin.hidden=!login && !denied;
+    googleLogin.textContent=denied?'Trocar conta Google':'Entrar com Google';
     document.querySelector('#metricClientsNote').textContent=login?'aguardando login':'dados indisponíveis';
     document.querySelector('#clientsGrid').innerHTML=`<article class="client empty-card"><div><strong>${msg}</strong>${login?'':'<button class="btn" id="retry">Tentar novamente</button>'}</div></article>`;
+    if(!login && !denied && error.code)document.querySelector('#metricClientsNote').textContent='Consulta indisponível · '+error.code;
     document.querySelector('#retry')?.addEventListener('click',iniciar);
   }
 }

@@ -35,6 +35,14 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width':width,'height':820})
         assert page.locator('[data-client]').count()==3
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.evaluate('''async()=>{
+      const fixture=(await gio.rpc('central_agencia')).data;
+      gio.rpc=async name=>name==='is_admin'?{data:true}:{error:{code:'PGRST202'}};
+      gio.from=table=>({select(){return this},eq(){return {data:fixture.clients}},error:true});
+      await iniciar();
+    }''')
+    assert page.locator('#metricClientsNote').inner_text()=='Estatísticas incompletas'
+    assert page.locator('[data-client]').count()==3
     page.fill('#clientSearch','C')
     assert page.locator('[data-client]:visible').count()==1
     browser.close()
