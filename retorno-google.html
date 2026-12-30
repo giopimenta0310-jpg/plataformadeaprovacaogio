@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrando na Central</title>
+<style>body{background:#faf5ef;color:#651839;font:18px system-ui;margin:12vw}a{color:inherit}</style>
+<main><p id="estado">Confirmando sua sessão do Google…</p><a href="/central-agencia" hidden>Voltar à Central</a></main>
+<script>
+// Faça uma única troca antes de inicializar o SDK e de carregar dados da agência.
+(async()=>{
+  const verifier=new URLSearchParams(location.search).get('neon_auth_session_verifier');
+  history.replaceState(null,'',location.pathname);
+  const read=async query=>{
+    const response=await fetch('/api/auth/get-session'+query,{cache:'no-store',credentials:'same-origin'});
+    if(!response.ok)throw Error('O serviço de login respondeu com erro '+response.status+'.');
+    return response.json();
+  };
+  if(verifier)await read('?'+new URLSearchParams({neon_auth_session_verifier:verifier}));
+  const current=await read('');
+  if(!current?.session || !current?.user)throw Error(verifier?'Não foi possível manter a sessão neste navegador.':'O retorno do Google chegou sem a confirmação de login.');
+  location.replace('/central-agencia');
+})().catch(error=>{
+  document.getElementById('estado').textContent=error.message;
+  document.querySelector('a').hidden=false;
+});
+</script>
+</html>

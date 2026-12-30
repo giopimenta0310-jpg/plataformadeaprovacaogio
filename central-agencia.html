@@ -173,11 +173,22 @@ function renderClients(clients, profiles, posts, rounds, works=[], events=[]){
 }
 const googleLogin = document.querySelector('#googleLogin');
 googleLogin.onclick = () => entrarGoogle(googleLogin,showNote);
-async function loadClients(){
+let generation=0;
+async function loadClients(version){
   if (!sb) throw new Error('configuração ausente');
-  const { data: { session } } = await sb.auth.getSession();
+  let session;
+  for(const delay of [0,600,1400]){
+    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+    if(version!==generation)return;
+    const {data,error}=await sb.auth.getSession();
+    session=data?.session;
+    if(session)break;
+    if(error && delay===1400)throw error;
+  }
+  if(version!==generation)return;
   if (!session) throw new Error('sessão da agência necessária');
   const {data,error}=await sb.rpc('central_agencia');
+  if(version!==generation)return;
   if(error)throw error;
   if(!data?.clients?.length)throw Error('sem_clientes');
   renderClients(data.clients,data.profiles,data.posts,data.rounds,data.works,data.events);
@@ -200,8 +211,10 @@ document.querySelector('#copyLink').addEventListener('click', async () => {
   catch { showNote('Use “Copiar link do cliente” no card de cada cliente.'); }
 });
 async function iniciar(){
-  try{await loadClients();}
+  const version=++generation;
+  try{await loadClients(version);}
   catch(error){
+    if(version!==generation)return;
     const login=/sessão/.test(error.message||'');
     const denied=error.code==='42501';
     const msg=login?'Entre com Google para abrir a Central.':denied?'Esta conta não tem acesso à agência.':error.message==='sem_clientes'?'Nenhum cliente ativo.':'Não foi possível carregar a Central.';
@@ -211,6 +224,10 @@ async function iniciar(){
   }
 }
 iniciar();
+sb?.auth.onAuthStateChange?.((event,session)=>{
+  if(event==='SIGNED_OUT')location.reload();
+  else if(session && !clientCards.length && event==='SIGNED_IN')setTimeout(iniciar,0);
+});
 </script>
 </body>
 </html>
