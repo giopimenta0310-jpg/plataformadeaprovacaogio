@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<meta name="referrer" content="no-referrer">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -415,8 +416,8 @@ body.is-dragging{cursor:grabbing}
 
 @media (prefers-reduced-motion:reduce){ .detail{transition:none} .car{scroll-behavior:auto} }
 </style>
-<script src="supabase.js"></script>
-<script src="config.js"></script>
+<script src="gio-neon.js"></script>
+
 </head>
 <body>
 <div class="wrap">
@@ -430,7 +431,7 @@ body.is-dragging{cursor:grabbing}
         <h1>Seu feed, antes de <em>ir pro ar</em></h1>
         <p id="sub">Veja cada arte no feed do perfil, leia a legenda e aprove ou peça ajuste.</p>
       </div>
-      <div class="controls">
+      <div class="controls"><button class="btn primary" id="googleLogin" type="button" hidden>Entrar com Google</button>
         <div class="seg" id="modeSeg" hidden>
           <button type="button" data-mode="agencia" aria-pressed="true">Editar</button>
           <button type="button" data-mode="cliente" aria-pressed="false">Ver como cliente</button>
@@ -527,8 +528,8 @@ body.is-dragging{cursor:grabbing}
 (() => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CFG = window.APROVACAO_CONFIG || {};
-const sb = (window.supabase && CFG.url && CFG.key) ? window.supabase.createClient(CFG.url, CFG.key) : null;
+
+const sb = window.gio;
 const QS = new URLSearchParams(location.search);
 const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const URL_TOKEN = TOKEN_RE.test(QS.get('c')||'') ? QS.get('c') : null;
@@ -610,7 +611,7 @@ async function optimizeImage(file, maxWidth = 1080){
   return file;
 }
 
-const blob = path => sb ? sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : '';
+const blob = path => sb.preview(path);
 const STATUS = {pendente:'Aguardando aprovação', aprovado:'Aprovado', ajuste:'Ajuste pedido', publicado:'Já publicado'};
 const SHORT = {pendente:'Pendente', aprovado:'Aprovado', ajuste:'Ajuste'};
 const TYPES = {post:'Post', carrossel:'Carrossel', reels:'Reels'};
@@ -1096,6 +1097,7 @@ async function resolveToken(){
   if (S.token) return S.token;
   if (!S.isOwner) return null;
   let q = sb.from('clientes').select('token_publico,slug').eq('ativo', true).order('criado_em').limit(1);
+  if (!CLIENT_SLUG) q=q.eq('tipo','social');
   if (CLIENT_SLUG) q = sb.from('clientes').select('token_publico,slug').eq('slug', CLIENT_SLUG).limit(1);
   const { data } = await q;
   S.token = data && data[0] ? data[0].token_publico : null;
@@ -1117,6 +1119,12 @@ async function loadAll(){
     etapa:r.etapa||'aprovacao', titulo:r.titulo||'', roteiro:r.roteiro||'', data_prevista:r.data_prevista||null, copy_status:r.copy_status||'pendente',
     hora_prevista:r.hora_prevista||null, pilar:r.pilar||null, plataformas: Array.isArray(r.plataformas) && r.plataformas.length ? r.plataformas : ['instagram'],
     comentarios: byPost[r.id]||[] }));
+  const paths = [S.perfil.avatar, ...S.posts.flatMap(p=>[p.capa,...p.midias.map(m=>m.id)])];
+  sb.hydrate(paths,token,()=>{
+    if(S.token!==token)return;
+    renderProfile();renderBoard();renderCalendar();renderGrid();
+    if(!$('#cmt')?.value)renderDetail();
+  });
   if (S.clientName) document.title = `${S.clientName} · Aprovação`;
 }
 let reloadT = null;
@@ -1125,7 +1133,7 @@ async function refresh(){
   if (GRID_SAVE_BUSY) return;
   try { await loadAll(); } catch(e){
     const n=$('#notice'); n.hidden=false; const m = String(e && e.message || '');
-    n.innerHTML = m==='sem_link' ? '<strong>Este link está incompleto.</strong> Peça para a agência o link de aprovação da sua marca.'
+    n.innerHTML = m==='sem_link' ? '<strong>Área da agência</strong> · Entre com sua conta Google para ver os planejamentos. Se você é cliente, use o link da sua marca.'
       : m==='link_invalido' ? '<strong>Este link não é mais válido.</strong> Peça para a agência um link novo.'
       : '<strong>Não foi possível carregar os conteúdos.</strong> Confira a internet e recarregue a página.';
     S.posts = []; renderAll(); return; }
@@ -1341,8 +1349,7 @@ $('#detail').addEventListener('click', async e => {
     try {
       const { error } = await sb.from('posts').delete().eq('id', p.id);
       if (error) throw error;
-      const paths = [...(p.midias||[]).map(m=>m.id), p.capa].filter(Boolean);
-      if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+
       await refresh();
       S.sel = null; $('#detail').classList.remove('open'); toast('Post excluído');
     } catch(err){ toast('Não foi possível excluir.'); }
@@ -1514,11 +1521,8 @@ async function submitPost(){
       }
       const ok = await savePost(F.id, doc);
       if (!ok){ btn.disabled=false; btn.textContent=label; return; }
-      // remove assets no longer used
-      const keep = new Set([...midias.map(m=>m.id), capa].filter(Boolean));
-      const old = [...(o.midias||[]).map(m=>m.id), o.capa].filter(Boolean);
-      const gone = old.filter(id => !keep.has(id));
-      if (gone.length) { try { await sb.storage.from(BUCKET).remove(gone); } catch(e){} }
+      // Arquivos ficam preservados para recuperação.
+
       toast(doc.etapa==='aprovacao' && (changed || o.etapa!=='aprovacao') ? 'Arte enviada para aprovação' : 'Post atualizado');
       if (doc.etapa==='aprovacao'){ S.view='feed'; S.sel=F.id; }
     }
@@ -1617,8 +1621,7 @@ $('#cardModal').addEventListener('click', async e => {
     if (b.dataset.confirm !== '1'){ b.dataset.confirm='1'; b.textContent='Confirmar exclusão'; return; }
     const { error } = await sb.from('posts').delete().eq('id', p.id);
     if (error){ toast(errMsg(error)); return; }
-    const paths = [...(p.midias||[]).map(x=>x.id), p.capa].filter(Boolean);
-    if (paths.length) { try { await sb.storage.from(BUCKET).remove(paths); } catch(err){} }
+
     closeModal($('#cardModal')); toast('Card excluído'); await refresh();
   }
 });
@@ -1792,7 +1795,7 @@ function openProfileForm(){
     e.preventDefault(); const btn=$('#prSave'); btn.disabled=true;
     try {
       let avatar = av ? av.id || null : null;
-      if (av && av.file){ avatar = await upload(av.file); if (p.avatar) { try{ await sb.storage.from(BUCKET).remove([p.avatar]); }catch(err){} } }
+      if (av && av.file){ avatar = await upload(av.file);  }
       const { error } = await sb.from('perfil').update({ usuario: $('#prUser').value.trim().replace(/^@/,''), nome: $('#prNome').value.trim(), seguidores: $('#prSeg').value.trim(), seguindo: $('#prSegu').value.trim(), bio: $('#prBio').value, avatar, updated_at: new Date().toISOString() }).eq('cliente_id', S.clientId);
       if (error) throw error;
       closeModal(m); toast('Perfil salvo'); await refresh();
@@ -1825,47 +1828,22 @@ $('#btnDrive').addEventListener('click', () => {
 });
 async function logoutHere(){
   const { error } = await sb.auth.signOut({ scope: 'local' });
-  toast(error ? 'Não foi possível sair. Tente novamente.' : 'Você saiu neste navegador.');
+  if(error) toast('Não foi possível sair. Tente novamente.'); else location.reload();
 }
 $('#btnLogout').addEventListener('click', logoutHere);
 
-/* ---------- login (link mágico) ---------- */
-function openLogin(){
-  const m = $('#loginModal');
-  m.innerHTML = `<form class="box" id="lf" novalidate>
-    <h2>Área da agência</h2>
-    <p class="hint">Digite o seu e-mail. Você vai receber um link para entrar, sem senha.</p>
-    <div class="field"><label for="lEmail">E-mail</label><input type="text" id="lEmail" inputmode="email" autocomplete="email" placeholder="voce@email.com"></div>
-    <p class="hint" id="lMsg" role="status"></p>
-    <div class="actions"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary" id="lSend">Enviar link</button></div>
-  </form>`;
-  m.hidden = false;
-  const f = $('#lf'); $('#lEmail').focus();
-  f.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(m); });
-  f.addEventListener('submit', async e => {
-    e.preventDefault();
-    const email = $('#lEmail').value.trim(); const msg = $('#lMsg');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msg.className='hint err'; msg.textContent='Digite um e-mail válido.'; return; }
-    const btn = $('#lSend'); btn.disabled = true; btn.textContent = 'Enviando…';
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-    if (error){
-      msg.className='hint err';
-      if (error.status === 402 || /exceed_storage_size_quota/i.test(error.message)){
-        msg.textContent = /exceed_storage_size_quota/i.test(error.message)
-          ? 'Login indisponível. A plataforma excedeu a cota de armazenamento do Supabase. Avise a administração.'
-          : 'Login indisponível. A administração precisa verificar a restrição do projeto no Supabase.';
-      } else {
-        msg.textContent = error.status === 429 || /rate|seconds/i.test(error.message)
-          ? 'Aguarde um minuto antes de pedir outro link.' : 'Não foi possível enviar o link. Tente de novo.';
-      }
-      btn.disabled=false;
-      btn.textContent='Enviar link';
-      return;
-    }
-    msg.className='hint'; msg.textContent = `Link enviado para ${email}. Abra o link neste navegador para manter o acesso salvo aqui.`;
-    btn.textContent = 'Link enviado';
-  });
+/* ---------- Login da agência ---------- */
+async function openLogin(){
+  const btn=$('#btnLogin');
+  btn.disabled=true;
+  $('#googleLogin').disabled=true;
+  try {
+    const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}});
+    if(error) throw error;
+  } catch {toast('Não foi possível entrar pelo Google. Tente novamente.');}
+  finally {btn.disabled=false; $('#googleLogin').disabled=false;}
 }
+$('#googleLogin').addEventListener('click', openLogin);
 $('#btnLogin').addEventListener('click', async e => { if (e.currentTarget.dataset.out){ await logoutHere(); } else openLogin(); });
 
 /* ---------- boot ---------- */
@@ -1897,7 +1875,8 @@ async function applySession(session, attempt = 0){
   const was = S.isOwner; S.isOwner = admin;
   if (admin && !was) S.mode = 'agencia';
   if (!admin) S.mode = 'cliente';
-  const lb = $('#btnLogin'); lb.textContent = session ? 'Sair neste navegador' : 'Área da agência'; lb.dataset.out = session ? '1' : '';
+  const lb = $('#btnLogin'); lb.textContent = session ? 'Sair neste navegador' : 'Entrar com Google'; lb.dataset.out = session ? '1' : '';
+  $('#googleLogin').hidden = !!session || !!URL_TOKEN;
   $('#btnLogout').hidden = !session;
   $('#mgmtNav').hidden = !admin;
   renderAll();
@@ -1905,7 +1884,7 @@ async function applySession(session, attempt = 0){
 renderAll();
 (async () => {
   const notice = $('#notice');
-  if (!sb){ notice.hidden=false; notice.innerHTML='<strong>Configuração incompleta.</strong> Preencha o arquivo config.js com o endereço e a chave do Supabase.'; return; }
+  if (!sb){ notice.hidden=false; notice.innerHTML='<strong>A conexão não carregou.</strong> Atualize a página.'; return; }
   const { data } = await sb.auth.getSession();
   await applySession(data.session);
   await refresh();
@@ -1913,20 +1892,11 @@ renderAll();
   sb.auth.onAuthStateChange((_ev, session) => {
     // Aguarde a liberação do bloqueio de autenticação antes de consultar permissões.
     setTimeout(() => {
+      if (!session && S.session) { location.reload(); return; }
       if (session?.access_token !== S.session?.access_token) applySession(session).then(refresh);
     }, 0);
   });
-  let live = null;
-  const startLive = () => {
-    if (live || !S.isOwner) return;
-    live = sb.channel('aprovacao')
-      .on('postgres_changes', {event:'*', schema:'public', table:'posts'}, scheduleReload)
-      .on('postgres_changes', {event:'*', schema:'public', table:'comentarios'}, scheduleReload)
-      .on('postgres_changes', {event:'*', schema:'public', table:'perfil'}, scheduleReload)
-      .subscribe();
-  };
-  startLive();
-  setInterval(() => { if (!document.hidden && !S.isOwner) scheduleReload(); startLive(); }, 30000);
+  setInterval(() => { if (!document.hidden && !document.querySelector('.modal:not([hidden])')) scheduleReload(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleReload(); });
 })();
 })();

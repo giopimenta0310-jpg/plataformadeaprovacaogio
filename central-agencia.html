@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<meta name="referrer" content="no-referrer">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -86,11 +87,11 @@
   </main>
 </div>
 <div class="local-note" id="localNote" hidden role="status" aria-live="polite"><strong>Protótipo local</strong><span id="localNoteText"></span></div>
-<script src="supabase.js"></script>
-<script src="config.js"></script>
+<script src="gio-neon.js"></script>
+
 <script>
-const CFG = window.APROVACAO_CONFIG || {};
-const sb = (window.supabase && CFG.url && CFG.key) ? window.supabase.createClient(CFG.url, CFG.key) : null;
+
+const sb = window.gio;
 const search = document.querySelector('#clientSearch');
 const filter = document.querySelector('#clientFilter');
 let clientCards = [];
