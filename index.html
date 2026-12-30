@@ -675,7 +675,7 @@ function sampleHTML(s, cls='sample'){ return `<div class="${cls}" style="backgro
 function mediaList(p){ const m = (p.midias||[]).map(x=>({...x})); return m.length ? m : [{sample:{c1:'#8a7a70',c2:'#4f423b',t:'Arte ainda não enviada'}}]; }
 function mediaEl(m, ctx){
   if (m.sample) return sampleHTML(m.sample);
-  if (m.tipo === 'video' && blob(m.id).startsWith('data:image/')) return sampleHTML({t:ctx==='tile'?'▶ Vídeo':'Vídeo sem prévia local',c1:'#4c3440',c2:'#33232a'});
+  if (m.tipo === 'video' && blob(m.id).startsWith('data:image/')) return sampleHTML({t:ctx==='tile'?'▶ Vídeo':(sb.unavailable?.(m.id)?'Prévia de vídeo indisponível':'Carregando vídeo…'),c1:'#4c3440',c2:'#33232a'});
   if (m.tipo === 'video') return ctx === 'tile'
     ? `<video src="${blob(m.id)}#t=0.1" muted playsinline preload="metadata"></video>`
     : `<video src="${blob(m.id)}" ${m.capa?`poster="${blob(m.capa)}"`:''} controls playsinline preload="metadata"></video>`;
@@ -950,7 +950,7 @@ function renderDetail(){
   // O quadro usa capas. Só baixe vídeos e as demais lâminas no post aberto.
   if(S.view==='feed' && sb?.hydrate){
     sb.hydrate(media.map(m=>m.id),S.token,()=>{
-      if(S.sel===p.id && S.view==='feed' && !$('#cmt')?.value) renderDetail();
+      if(S.sel===p.id && S.view==='feed' && !$('#cmt')?.value && !Array.from(document.querySelectorAll('#detail video')).some(v=>!v.paused)) renderDetail();
     });
   }
   const n = media.length;
@@ -985,7 +985,7 @@ function renderDetail(){
   const m0 = media[0];
   const reelMedia = !m0 ? '' : m0.sample ? sampleHTML(m0.sample)
     : m0.tipo === 'video' && !blob(m0.id).startsWith('data:image/') ? `<video id="reelVid" src="${blob(m0.id)}" ${p.capa?`poster="${blob(p.capa)}"`:''} muted loop playsinline preload="metadata"></video>`
-    : `<img src="${blob(m0.id)}" alt="">`;
+    : mediaEl(m0,"full");
   const reelHTML = `<div class="reel-screen">
       <div class="rm">${reelMedia}</div>
       ${m0 && m0.tipo==='video' ? '<button type="button" class="reel-play" data-act="reelplay" aria-label="Reproduzir ou pausar"></button><button type="button" class="reel-sound" data-act="reelsound" aria-label="Ativar som" id="reelSound">🔇</button>' : ''}
@@ -1126,7 +1126,7 @@ async function loadAll(){
     etapa:r.etapa||'aprovacao', titulo:r.titulo||'', roteiro:r.roteiro||'', data_prevista:r.data_prevista||null, copy_status:r.copy_status||'pendente',
     hora_prevista:r.hora_prevista||null, pilar:r.pilar||null, plataformas: Array.isArray(r.plataformas) && r.plataformas.length ? r.plataformas : ['instagram'],
     comentarios: byPost[r.id]||[] }));
-  const paths = [S.perfil.avatar, ...S.posts.map(p=>p.capa || (p.midias[0]?.tipo==='video' ? null : p.midias[0]?.id))];
+  const paths = [S.perfil.avatar, ...S.posts.flatMap(p=>[p.capa,p.midias[0]?.tipo==='video' ? null : p.midias[0]?.id])];
   sb.hydrate(paths,token,()=>{
     if(S.token!==token)return;
     renderProfile();renderBoard();renderCalendar();renderGrid();
